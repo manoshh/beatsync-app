@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import NowPlaying from './NowPlaying';
 import ProgressBar from './ProgressBar';
 import Controls from './Controls';

@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAudioDevices, loadAudioSettings, saveAudioSettings } from '@/hooks/useAudioRouting';
 import { useMidi } from '@/hooks/useMidi';
-import { ArrowLeft, Headphones, Music, Usb, Trash2, Radio } from 'lucide-react';
+import { ArrowLeft, Headphones, Music, Usb, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const DECK_ACTIONS = [

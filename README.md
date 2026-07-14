@@ -1,79 +1,63 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+# BeatSync
 
-# Base44 Project
+A Spotify DJ web app — two decks, MIDI control, audio routing, and playlist
+folder tagging. React + Vite frontend, Vercel serverless functions, and a Neon
+Postgres database. (Migrated off Base44.)
 
-Use this repository to run and edit the app locally, then publish changes back through db.
+## Architecture
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+```
+React frontend (Vite, static)  ──►  Vercel
+      │  fetch('/api/folders')
+      ▼
+Vercel serverless functions (/api/*)  ──►  Neon Postgres
+```
 
-## Prerequisites
+- **Auth:** Spotify OAuth (PKCE, fully client-side) — no separate backend login.
+- **Data:** the only persisted data is playlist folders (tags), scoped by the
+  user's Spotify id, stored in Neon.
 
-1. Clone the repository using the project's Git URL.
-2. Navigate to the project directory.
-3. Install dependencies: `npm install`.
-4. Install the Base44 CLI: `npm install -g base44@latest`.
-
-See the [Base44 CLI docs](https://docs.db.com/developers/references/cli/get-started/overview) if you want to run Base44 commands directly.
-
-## Run Locally
-
-Run the full local development environment from the project root:
+## Local development
 
 ```bash
-base44 dev
+npm install
+npm run dev        # frontend only (Vite), no /api routes
 ```
 
-`base44 dev` starts the local Base44 development backend and, when this app is configured for it, also starts the frontend dev server for you. Use the frontend URL printed by the command.
-
-For example, when the Base44 project config includes a `serveCommand`, `base44 dev` can launch the frontend too:
-
-```json5
-{
-  "site": {
-    "serveCommand": "npm run dev"
-  }
-}
-```
-
-In a Base44 project this lives in `base44/config.jsonc`.
-
-## Run Only The Frontend
-
-If you only want to work on the frontend against the hosted Base44 backend, run:
+To run the `/api/*` serverless functions locally you need the Vercel CLI and a
+Neon connection string:
 
 ```bash
-npm run dev
+npm i -g vercel
+vercel link                       # link to your Vercel project (one-time)
+vercel env pull .env.local        # pulls DATABASE_URL locally
+vercel dev                        # runs frontend + /api together
 ```
 
-Open the local URL printed by Vite.
+## Environment variables
 
-## Use The Hosted Backend
+Set in Vercel (Project → Settings → Environment Variables), and locally via
+`.env.local`:
 
-For frontend-only development, create or update `.env.local` in the project root:
+| Variable       | Where       | Value                                                     |
+| -------------- | ----------- | --------------------------------------------------------- |
+| `DATABASE_URL` | Server only | Neon connection string (`postgresql://…?sslmode=require`) |
+
+The Spotify client id is public and lives in `src/lib/spotify.js`.
+
+## Database setup
+
+Create a free project at [neon.tech](https://neon.tech), then run the schema:
 
 ```bash
-VITE_BASE44_APP_ID=your_app_id
-VITE_BASE44_APP_BASE_URL=https://your-app.db.app
+psql "$DATABASE_URL" -f db/schema.sql
+# or paste db/schema.sql into the Neon dashboard SQL editor
 ```
 
-`VITE_BASE44_APP_ID` identifies the Base44 app.
+## Deploy
 
-`VITE_BASE44_APP_BASE_URL` tells the Base44 Vite plugin where to send local `/api` requests. Point it at your deployed Base44 app URL when you want the local frontend to use the hosted backend.
-
-When you use `base44 dev`, the command injects the local Base44 values for you, so `.env.local` is mainly needed for frontend-only workflows.
-
-## Publish Your Changes
-
-After pushing your changes to git, open the Base44 dashboard and publish the app:
-
-```bash
-base44 dashboard open
-```
-
-## Docs & Support
-
-Documentation: [https://docs.db.com/Integrations/Using-GitHub](https://docs.db.com/Integrations/Using-GitHub)
-
-Base44 CLI command reference: [https://docs.db.com/developers/references/cli/commands/introduction](https://docs.db.com/developers/references/cli/commands/introduction)
-
-Support: [https://app.db.com/support](https://app.db.com/support)
+1. Push this repo to GitHub.
+2. Import it in [Vercel](https://vercel.com) (auto-detects Vite).
+3. Add `DATABASE_URL` in the Vercel project settings.
+4. Add your Vercel domain's `/callback` URL to the Spotify app's redirect URIs
+   at [developer.spotify.com](https://developer.spotify.com/dashboard).

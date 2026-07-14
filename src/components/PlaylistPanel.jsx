@@ -1,9 +1,8 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ListMusic, Music, FolderOpen, Folder, Plus, X, Check } from 'lucide-react';
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
 import { createSpotifyAPI } from '@/lib/spotify';
+import { foldersApi } from '@/lib/folders';
 
 // ── Context menu ─────────────────────────────────────────────────────────────
 function ContextMenu({ x, y, playlist, folders, onToggleFolder, onCreateAndAdd, onClose }) {
@@ -102,6 +101,7 @@ export default function PlaylistPanel({ onLoad, deck = 'a', showDeckSelector = f
   const spotifyAPI = createSpotifyAPI(deck);
   const [playlists, setPlaylists] = useState([]);
   const [folders, setFolders] = useState([]);
+  const [userId, setUserId] = useState(null);
   const [selected, setSelected] = useState(null);
   const [tracks, setTracks] = useState([]);
   const [loadingPlaylists, setLoadingPlaylists] = useState(true);
@@ -121,7 +121,12 @@ export default function PlaylistPanel({ onLoad, deck = 'a', showDeckSelector = f
       setPlaylists(data?.items || []);
       setLoadingPlaylists(false);
     });
-    db.entities.PlaylistFolder.list().then(setFolders);
+    // Folders are scoped by the current user's Spotify id.
+    spotifyAPI.getMe().then(me => {
+      if (!me?.id) return;
+      setUserId(me.id);
+      foldersApi.list(me.id).then(setFolders).catch(() => setFolders([]));
+    });
   }, []);
 
   const sortedFolders = [...folders].sort((a, b) => a.name.localeCompare(b.name));
@@ -136,21 +141,21 @@ export default function PlaylistPanel({ onLoad, deck = 'a', showDeckSelector = f
     if (!folder) return;
     const ids = folder.playlist_ids || [];
     const newIds = ids.includes(playlistId) ? ids.filter(i => i !== playlistId) : [...ids, playlistId];
-    await db.entities.PlaylistFolder.update(folderId, { playlist_ids: newIds });
     setFolders(prev => prev.map(f => f.id === folderId ? { ...f, playlist_ids: newIds } : f));
+    await foldersApi.update(folderId, { playlist_ids: newIds });
   }
 
   async function createFolderAndAdd(name, playlistId) {
-    if (!name.trim()) return;
+    if (!name.trim() || !userId) return;
     const ids = playlistId ? [playlistId] : [];
-    const f = await db.entities.PlaylistFolder.create({ name: name.trim(), playlist_ids: ids });
+    const f = await foldersApi.create(userId, { name: name.trim(), playlist_ids: ids });
     setFolders(prev => [...prev, f]);
   }
 
   async function deleteFolder(id) {
-    await db.entities.PlaylistFolder.delete(id);
     setFolders(prev => prev.filter(f => f.id !== id));
     if (activeFolder === id) setActiveFolder(null);
+    await foldersApi.remove(id);
   }
 
   async function openPlaylist(playlist) {

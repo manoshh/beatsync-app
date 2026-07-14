@@ -1,36 +1,33 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
 # AGENTS.md
 
 ## Project Context
 
-This is a Base44 app repository. Treat it as user-owned application code, keep changes focused on the user's request, and preserve existing project conventions.
+BeatSync is a Spotify DJ web app (two decks, MIDI, audio routing, playlist
+folder tagging). It was migrated off Base44 — do not reintroduce any Base44 SDK,
+plugin, or `db.*` entity calls.
 
-Start with `README.md` for local setup, environment variables, and publish workflow.
+Start with `README.md` for setup, environment variables, and the deploy workflow.
 
-## Base44 References
+## Architecture
 
-- CLI overview: https://docs.db.com/developers/references/cli/get-started/overview.md
-- Agent skills: https://docs.db.com/developers/backend/overview/skills.md
-
-If your agent supports Agent Skills, install or update Base44 skills before Base44-specific work:
-
-```bash
-npx skills add base44/skills
-```
+- **Frontend:** React + Vite (static), deployed on Vercel.
+- **Auth:** Spotify OAuth (PKCE), fully client-side — see `src/lib/spotify.js`.
+- **Backend:** Vercel serverless functions in `api/`, talking to Neon Postgres
+  via `@neondatabase/serverless`.
+- **Data:** only playlist folders are persisted, scoped by Spotify user id.
 
 ## Key Files
 
-- `src/`: frontend application source.
-- `src/api/base44Client.js`: frontend Base44 SDK client.
-- `vite.config.js`: Vite config and Base44 Vite plugin setup.
-- `.env.local`: local-only environment values; never commit secrets.
+- `src/`: frontend application source (`@` aliases to `src/`).
+- `src/lib/spotify.js`: Spotify PKCE auth + API helpers.
+- `src/lib/folders.js`: client for the `/api/folders` routes.
+- `api/folders/`: serverless CRUD for playlist folders.
+- `api/_db.js`: shared Neon connection (`DATABASE_URL`).
+- `db/schema.sql`: Postgres schema.
+- `.env.local`: local-only env values (`DATABASE_URL`); never commit secrets.
 
 ## Working Notes
 
-- Use `base44 dev` as the default local development command when you need the local Base44 backend. It can run the backend and frontend together.
-- When docs or code mention the frontend being started automatically, that usually means the Base44 project config includes `site.serveCommand`, for example `"serveCommand": "npm run dev"` in `base44/config.jsonc`.
-- Use `npm run dev` only for frontend-only work against the hosted Base44 backend.
-- Prefer the existing Base44 CLI workflow over adding new npm scripts for Base44-specific tasks.
-- Reuse the existing SDK client and Vite plugin patterns before adding new Base44 integration paths.
-- Run the relevant checks from `package.json` before finishing code changes.
+- `npm run dev` runs the frontend only. Use `vercel dev` to run `/api` too.
+- `DATABASE_URL` is server-side only — never import it into client code.
+- Run `npm run build` and `npm run lint` before finishing code changes.
