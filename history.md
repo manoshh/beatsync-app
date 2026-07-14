@@ -5,6 +5,26 @@ changed, and the relevant files — for reference and for rolling back.
 
 ---
 
+## 2026-07-14 — Fix stray Base44 stub text on the live page
+
+**Requested:** A weird white line of "code" showed at the top of the deployed
+page before the app loaded.
+
+**Cause:** The Base44 export had prepended a `const db = globalThis.__B44_DB__…`
+stub line to `index.html`, *above* `<!doctype html>`, so the browser rendered it
+as visible text. `index.html` also carried Base44 leftovers (a `db.com` favicon,
+a missing `manifest.json` link, title "DJ Deck").
+
+**Changes:**
+- Rewrote `index.html`: removed the stub line, dropped the broken favicon and
+  manifest link, set title to "BeatSync", added a small inline SVG favicon.
+- Deleted `src/components/ui/image.jsx` — an unused component still referencing
+  the stale `media.db.com` host (the last Base44-ish reference in code).
+
+**Verified:** `npm run build` ✅. Pushed → Vercel auto-redeploys.
+
+---
+
 ## 2026-07-14 — Migrate off Base44 → Neon + Vercel
 
 **Requested:** Continue the app exported from Base44, leave Base44 entirely, and
