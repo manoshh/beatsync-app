@@ -185,7 +185,8 @@ export function createSpotifyAPI(deck = 'a') {
   const apiFetch = createApiFetch(deck);
   return {
     getMe: () => apiFetch('/me'),
-    search: (q) => apiFetch(`/search?q=${encodeURIComponent(q.trim())}&type=track&limit=50`),
+    // Spotify's /search caps `limit` at 10 (default 5) — request the max.
+    search: (q) => apiFetch(`/search?q=${encodeURIComponent(q.trim())}&type=track&limit=10`),
     getPlaylists: () => apiFetch('/me/playlists?limit=50'),
     getPlaylistTracks: (id) => apiFetch(`/playlists/${id}/items?limit=50`),
     play: async (deviceId, uris) => {

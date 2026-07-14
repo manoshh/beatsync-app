@@ -28,11 +28,13 @@ confirmed by the user — can't drive Spotify auth headlessly.)
 **Requested:** Searching an artist returned only a handful of results.
 
 **Cause:** `src/lib/spotify.js` `search()` didn't pass a `limit`, so Spotify used
-its small default.
+its small default (5).
 
-**Change:** Added `&limit=50` to the track search query.
+**Change:** Set `&limit=10`. Note: an earlier attempt used `limit=50`, but the
+Spotify `/search` endpoint caps `limit` at **10** (default 5) — 50 returned a
+`400 "Invalid limit"` and broke search entirely. 10 is the real maximum.
 
-**Verified:** `npm run build` ✅.
+**Verified:** `npm run build` ✅ · confirmed against official Spotify docs.
 
 ---
 
