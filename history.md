@@ -5,6 +5,34 @@ changed, and the relevant files — for reference and for rolling back.
 
 ---
 
+## 2026-07-14 — Fix MIDI LED feedback (visual sync)
+
+**Requested:** LED feedback / MIDI out for controller sync wasn't working — e.g.
+clicking pause with the mouse while a deck plays should also turn off the
+corresponding LED on the controller.
+
+**Cause (two bugs in `src/hooks/useMidi.js`):**
+1. **MIDI channel was discarded.** MIDI-learn stored only `note` + `type`, and
+   LED feedback was always sent on channel 0. Controllers whose buttons live on
+   another channel never lit/cleared.
+2. **LED-off used a `0x80` Note Off**, which many controllers ignore.
+
+**Changes:**
+- Capture and store the MIDI `channel` on learn; echo LED feedback back on the
+  same channel.
+- Send LED-off as Note On with velocity 0 (widely compatible) instead of Note Off.
+- Added `testMidiLed()` + a **"Test" (💡) button** per mapped action in Settings
+  (shown when an LED output device is selected) to flash the LED without playing.
+- Settings now shows the channel in each mapping (`NOTE #n · ch3`).
+
+**Note:** existing mappings were saved without a channel — **re-learn** the
+buttons so the correct channel is captured.
+
+**Verified:** `npm run lint` ✅ · `npm run build` ✅. (Hardware LED behaviour to
+be confirmed by the user on their controller.)
+
+---
+
 ## 2026-07-14 — Fix stray Base44 stub text on the live page
 
 **Requested:** A weird white line of "code" showed at the top of the deployed

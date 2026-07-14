@@ -23,14 +23,24 @@ export function sendMidiOut(status, note, value) {
   output.send([status, note, value]);
 }
 
-// Helper: send note-on (LED on) or note-off (LED off) for a mapped action
+// Helper: light (on) or clear (off) the LED for a mapped action.
+// Echoes the mapped note back on the SAME channel the controller used. We use
+// Note On with velocity 0 for "off" (rather than a 0x80 Note Off) because it is
+// the most widely compatible way to clear an LED across controllers.
 export function sendMidiLed(deck, action, on) {
   const m = loadMidiMappings();
   const k = m[`${deck}_${action}`];
   if (!k) return;
-  const status = k.type === 'cc' ? 0xb0 : (on ? 0x90 : 0x80);
-  const value = on ? 127 : 0;
-  sendMidiOut(status, k.note, value);
+  const channel = k.channel || 0;
+  const status = (k.type === 'cc' ? 0xb0 : 0x90) | channel;
+  sendMidiOut(status, k.note, on ? 127 : 0);
+}
+
+// Flash a mapped LED on then off — used by the Settings "Test" button so the
+// user can verify controller feedback without playing a track.
+export function testMidiLed(deck, action) {
+  sendMidiLed(deck, action, true);
+  setTimeout(() => sendMidiLed(deck, action, false), 450);
 }
 
 function notifyListeners(data) {
@@ -78,7 +88,7 @@ export function useMidi() {
             const type = status & 0xf0;
             // Only Note On (0x90) and CC (0xb0)
             if (type !== 0x90 && type !== 0xb0) return;
-            const msg = { type: type === 0xb0 ? 'cc' : 'note', note, value };
+            const msg = { type: type === 0xb0 ? 'cc' : 'note', note, value, channel: status & 0x0f };
             setLastMidi(msg);
             notifyListeners(msg);
           };
@@ -111,7 +121,7 @@ export function useMidi() {
             const [status, note, value] = e.data;
             const type = status & 0xf0;
             if (type !== 0x90 && type !== 0xb0) return;
-            const msg = { type: type === 0xb0 ? 'cc' : 'note', note, value };
+            const msg = { type: type === 0xb0 ? 'cc' : 'note', note, value, channel: status & 0x0f };
             setLastMidi(msg);
             notifyListeners(msg);
           };
@@ -137,7 +147,7 @@ export function useMidi() {
     if (!learnTarget) return;
     function capture(msg) {
       const key = `${learnTarget.deck}_${learnTarget.action}`;
-      const newMappings = { ...loadMidiMappings(), [key]: { type: msg.type, note: msg.note } };
+      const newMappings = { ...loadMidiMappings(), [key]: { type: msg.type, note: msg.note, channel: msg.channel } };
       saveMidiMappings(newMappings);
       setMappings(newMappings);
       setLearnTarget(null);
@@ -174,7 +184,7 @@ function ensureMidiInit() {
         const [status, note, value] = e.data;
         const type = status & 0xf0;
         if (type !== 0x90 && type !== 0xb0) return;
-        notifyListeners({ type: type === 0xb0 ? 'cc' : 'note', note, value });
+        notifyListeners({ type: type === 0xb0 ? 'cc' : 'note', note, value, channel: status & 0x0f });
       };
     }
     route();

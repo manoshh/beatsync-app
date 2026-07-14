@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAudioDevices, loadAudioSettings, saveAudioSettings } from '@/hooks/useAudioRouting';
-import { useMidi } from '@/hooks/useMidi';
-import { X, Headphones, Music, Usb, Trash2 } from 'lucide-react';
+import { useMidi, testMidiLed } from '@/hooks/useMidi';
+import { X, Headphones, Music, Usb, Trash2, Lightbulb } from 'lucide-react';
 
 const DECK_ACTIONS = [
   { action: 'play', label: 'Play / Pause' },
@@ -136,11 +136,20 @@ export default function SettingsModal({ onClose }) {
                               <span className="text-xs text-zinc-300 w-28">{label}</span>
                               <span className="text-xs flex-1 px-2">
                                 {mapping
-                                  ? <span className="text-green-400">{mapping.type.toUpperCase()} #{mapping.note}</span>
+                                  ? <span className="text-green-400">{mapping.type.toUpperCase()} #{mapping.note} · ch{(mapping.channel ?? 0) + 1}</span>
                                   : <span className="text-zinc-600">—</span>
                                 }
                               </span>
                               <div className="flex items-center gap-1">
+                                {mapping && activeOutputDevice && (
+                                  <button
+                                    onClick={() => testMidiLed(deck, action)}
+                                    title="Flash this LED to test feedback"
+                                    className="text-xs px-1.5 py-0.5 rounded font-medium bg-zinc-700 hover:bg-yellow-500 text-zinc-300 hover:text-black transition-colors"
+                                  >
+                                    <Lightbulb className="w-3 h-3" />
+                                  </button>
+                                )}
                                 <button
                                   onClick={() => isLearning ? cancelLearn() : startLearn(deck, action)}
                                   className={`text-xs px-2 py-0.5 rounded font-medium transition-colors ${
