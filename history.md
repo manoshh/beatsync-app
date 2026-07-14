@@ -5,6 +5,19 @@ changed, and the relevant files — for reference and for rolling back.
 
 ---
 
+## 2026-07-14 — Search returned too few results
+
+**Requested:** Searching an artist returned only a handful of results.
+
+**Cause:** `src/lib/spotify.js` `search()` didn't pass a `limit`, so Spotify used
+its small default.
+
+**Change:** Added `&limit=50` to the track search query.
+
+**Verified:** `npm run build` ✅.
+
+---
+
 ## 2026-07-14 — Fix MIDI LED feedback (visual sync)
 
 **Requested:** LED feedback / MIDI out for controller sync wasn't working — e.g.
