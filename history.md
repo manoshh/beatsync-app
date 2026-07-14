@@ -1,0 +1,38 @@
+# BeatSync — Change History
+
+A diary of changes, newest first. Each entry notes what was requested, what
+changed, and the relevant files — for reference and for rolling back.
+
+---
+
+## 2026-07-14 — Migrate off Base44 → Neon + Vercel
+
+**Requested:** Continue the app exported from Base44, leave Base44 entirely, and
+host it on GitHub + Vercel with a real database (Neon), folders scoped by
+Spotify user id.
+
+**Changes:**
+- **Removed Base44 completely:** deleted the SDK/plugin usage, `base44Client.js`,
+  entity stubs, and all `db.*` calls. Fixed `vite.config.js` (it referenced an
+  undefined `base44()` plugin, which broke the build) and added an `@ → src`
+  alias.
+- **Deleted dead code:** unused auth pages (`Login`, `Register`, `ForgotPassword`,
+  `ResetPassword`), `AuthContext`, `ProtectedRoute`, `AuthLayout`, `GoogleIcon`,
+  `UserNotRegisteredError`, `app-params.js`, and the `base44/` config dir.
+  Simplified `App.jsx` (no auth gating) and `PageNotFound.jsx`.
+- **New backend:** Vercel serverless functions in `api/folders/` (list/create +
+  update/delete) backed by **Neon Postgres** via `@neondatabase/serverless`
+  (`api/_db.js`). Client helper `src/lib/folders.js`. `PlaylistPanel.jsx` now
+  persists folders to the API, scoped by the current Spotify user id.
+- **Config/docs:** `db/schema.sql` (playlist_folders table), `vercel.json` (SPA
+  rewrites), `.gitignore`, `.env.example`, rewrote `README.md` / `AGENTS.md`,
+  renamed package to `beatsync`.
+
+**Verified:** `npm run build` ✅ · `npm run lint` ✅ · dev server boots ✅ · Neon
+table created and full API CRUD tested end-to-end against the live database ✅.
+
+**Auth:** Spotify OAuth (PKCE, client-side) — unchanged.
+
+**Still pending (needs user):** create GitHub repo + push, import to Vercel, set
+`DATABASE_URL` env var in Vercel, add the production `/callback` URL to the
+Spotify app's redirect URIs.
