@@ -33,6 +33,7 @@ table created and full API CRUD tested end-to-end against the live database ✅.
 
 **Auth:** Spotify OAuth (PKCE, client-side) — unchanged.
 
-**Still pending (needs user):** create GitHub repo + push, import to Vercel, set
-`DATABASE_URL` env var in Vercel, add the production `/callback` URL to the
-Spotify app's redirect URIs.
+**Pushed to GitHub:** https://github.com/manoshh/beatsync-app
+
+**Still pending (needs user):** import to Vercel, set `DATABASE_URL` env var in
+Vercel, add the production `/callback` URL to the Spotify app's redirect URIs.
