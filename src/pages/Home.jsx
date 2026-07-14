@@ -125,11 +125,34 @@ export default function Home() {
           body: JSON.stringify({ device_ids: [devId], play: false }),
         });
         const ok = await api.play(devId, [uri]);
-        if (ok) return;
+        if (ok) return true;
       }
       await new Promise(r => setTimeout(r, 500));
     }
     console.error(`Deck ${deck}: playback failed after retries`);
+    return false;
+  }
+
+  // Load a track into a deck WITHOUT auto-playing. Spotify has no "load paused",
+  // so we play muted, wait for the track to actually start, then pause at 0:00
+  // and restore the volume — leaving the deck cued and ready for the play button.
+  async function cueTrack(deck, uri, deviceIdRef, playerRef) {
+    const player = playerRef.current;
+    let prevVol = 0.7;
+    try { if (player) prevVol = await player.getVolume(); } catch {}
+    try { if (player) await player.setVolume(0); } catch {}
+    const ok = await playWithRetry(deck, uri, deviceIdRef);
+    if (player && ok) {
+      for (let i = 0; i < 30; i++) {
+        let st = null;
+        try { st = await player.getCurrentState(); } catch {}
+        if (st && st.track_window?.current_track?.uri === uri && !st.paused) break;
+        await new Promise(r => setTimeout(r, 100));
+      }
+      try { await player.pause(); } catch {}
+      try { await player.seek(0); } catch {}
+    }
+    try { if (player) await player.setVolume(prevVol); } catch {}
   }
 
   async function handleLoad(track, targetDeck) {
@@ -147,7 +170,7 @@ export default function Home() {
     if (useDeck === 'a') {
       trackARef.current = track;
       setTrackA(track);
-      await playWithRetry('a', uri, deviceIdARef);
+      await cueTrack('a', uri, deviceIdARef, playerARef);
     } else {
       // Send to Deck B popup via postMessage
       trackBRef.current = track;

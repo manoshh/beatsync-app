@@ -5,6 +5,24 @@ changed, and the relevant files — for reference and for rolling back.
 
 ---
 
+## 2026-07-14 — Load a deck without auto-playing
+
+**Requested:** Loading a track onto a deck should NOT start playback
+automatically — it should cue up paused, ready for the play button.
+
+**Cause:** Both decks called `/play` (via `playWithRetry`) on load, which always
+starts playback. Spotify has no native "load paused".
+
+**Change:** Added a cue flow (`cueTrack` in `Home.jsx` for Deck A; reworked
+`playWithRetry` in `DeckB.jsx` for Deck B): play muted → wait for the track to
+actually start → pause and seek to 0:00 → restore volume. The deck ends cued and
+paused with the correct track showing; the play button (mouse or MIDI) starts it.
+
+**Verified:** `npm run lint` ✅ · `npm run build` ✅. (Playback behaviour to be
+confirmed by the user — can't drive Spotify auth headlessly.)
+
+---
+
 ## 2026-07-14 — Search returned too few results
 
 **Requested:** Searching an artist returned only a handful of results.

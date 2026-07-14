@@ -146,7 +146,15 @@ export default function DeckB() {
     onClear: handleClear,
   });
 
+  // Load a track into Deck B WITHOUT auto-playing: play muted, wait for it to
+  // start, then pause at 0:00 and restore volume — cued and ready for play.
   async function playWithRetry(uri) {
+    const player = playerBRef.current;
+    let prevVol = 0.7;
+    try { if (player) prevVol = await player.getVolume(); } catch {}
+    try { if (player) await player.setVolume(0); } catch {}
+
+    let ok = false;
     for (let i = 0; i < 8; i++) {
       const devId = deviceIdBRef.current;
       if (devId) {
@@ -156,11 +164,23 @@ export default function DeckB() {
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ device_ids: [devId], play: false }),
         });
-        const ok = await createSpotifyAPI('b').play(devId, [uri]);
-        if (ok) return;
+        ok = await createSpotifyAPI('b').play(devId, [uri]);
+        if (ok) break;
       }
       await new Promise(r => setTimeout(r, 500));
     }
+
+    if (player && ok) {
+      for (let i = 0; i < 30; i++) {
+        let st = null;
+        try { st = await player.getCurrentState(); } catch {}
+        if (st && st.track_window?.current_track?.uri === uri && !st.paused) break;
+        await new Promise(r => setTimeout(r, 100));
+      }
+      try { await player.pause(); } catch {}
+      try { await player.seek(0); } catch {}
+    }
+    try { if (player) await player.setVolume(prevVol); } catch {}
   }
   playWithRetryRef.current = playWithRetry;
 
