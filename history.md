@@ -35,5 +35,9 @@ table created and full API CRUD tested end-to-end against the live database ✅.
 
 **Pushed to GitHub:** https://github.com/manoshh/beatsync-app
 
-**Still pending (needs user):** import to Vercel, set `DATABASE_URL` env var in
-Vercel, add the production `/callback` URL to the Spotify app's redirect URIs.
+**Deployed to Vercel:** https://beatsync-app-iota.vercel.app — `DATABASE_URL`
+set in Vercel env. Verified live: frontend 200, SPA deep-route rewrite 200, and
+full `/api/folders` create/read/update/delete roundtrip against Neon ✅.
+
+**Still pending (needs user):** add `https://beatsync-app-iota.vercel.app/callback`
+to the Spotify app's redirect URIs so login works in production.
