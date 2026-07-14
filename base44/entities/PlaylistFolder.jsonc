@@ -1,0 +1,22 @@
+{
+  "name": "PlaylistFolder",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "playlist_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "color": {
+      "type": "string",
+      "default": "#22c55e"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
